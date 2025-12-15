@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RemoteControl.Client/RemoteControl.Client.csproj" />
+  <Project Path="RemoteControlSystem/RemoteControl.Server.csproj" />
+</Solution>

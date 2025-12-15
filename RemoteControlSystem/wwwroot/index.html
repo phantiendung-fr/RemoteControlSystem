@@ -1,0 +1,1220 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remote Control Center</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --danger-color: #e74c3c;
+            --success-color: #27ae60;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding-top: 20px;
+        }
+
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+
+        .status-connected {
+            background-color: #2ecc71;
+            animation: pulse 2s infinite;
+        }
+
+        .status-disconnected {
+            background-color: #e74c3c;
+        }
+
+        .status-connecting {
+            background-color: #f39c12;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(46, 204, 113, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(46, 204, 113, 0);
+            }
+        }
+
+        @keyframes blink {
+            0%, 100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .screen-container {
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 3px solid #2c3e50;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .screen-placeholder {
+            color: #7f8c8d;
+            text-align: center;
+            padding: 20px;
+        }
+
+            .screen-placeholder i {
+                font-size: 4rem;
+                margin-bottom: 15px;
+                color: #34495e;
+            }
+
+        #screenImg {
+            max-width: 100%;
+            max-height: 500px;
+            object-fit: contain;
+            transition: opacity 0.3s;
+        }
+
+        .webcam-container {
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 3px solid #3498db;
+            margin-top: 20px;
+            position: relative;
+        }
+
+        .webcam-view {
+            width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            display: none;
+        }
+
+        .log-box {
+            height: 200px;
+            overflow-y: auto;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 5px;
+            padding: 10px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid #333;
+            color: #ecf0f1;
+        }
+
+        .log-time {
+            color: #3498db;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .log-success {
+            color: #2ecc71;
+        }
+
+        .log-error {
+            color: #e74c3c;
+        }
+
+        .log-info {
+            color: #3498db;
+        }
+
+        .log-warning {
+            color: #f39c12;
+        }
+
+        .process-table {
+            font-size: 13px;
+        }
+
+            .process-table td, .process-table th {
+                padding: 8px 12px;
+                vertical-align: middle;
+            }
+
+        .btn-action {
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+            .btn-action:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            }
+
+        .control-panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #dee2e6;
+        }
+
+            .control-panel h6 {
+                color: var(--primary-color);
+                border-bottom: 2px solid var(--secondary-color);
+                padding-bottom: 8px;
+                margin-bottom: 15px;
+            }
+
+        .recording-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background-color: #e74c3c;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: blink 1s infinite;
+        }
+
+        .keylogger-console {
+            background: #1e1e1e;
+            color: #00ff00;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            height: 200px;
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 10px;
+            overflow-y: auto;
+            resize: none;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--secondary-color);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .video-preview {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 320px;
+            height: 240px;
+            background: #000;
+            border: 2px solid #e74c3c;
+            border-radius: 5px;
+            z-index: 1000;
+            display: none;
+        }
+
+            .video-preview video {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        .video-preview-controls {
+            position: absolute;
+            bottom: 5px;
+            left: 0;
+            right: 0;
+            text-align: center;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+            ::-webkit-scrollbar-thumb:hover {
+                background: #555;
+            }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1050;
+            min-width: 250px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Video Preview -->
+    <div class="video-preview" id="videoPreview">
+        <video id="previewVideo" autoplay muted></video>
+        <div class="video-preview-controls">
+            <button class="btn btn-sm btn-danger" onclick="closePreview()">
+                <i class="bi bi-x-lg"></i> Đóng
+            </button>
+        </div>
+    </div>
+
+    <div class="container main-container">
+        <!-- Header -->
+        <div class="header" style="background: linear-gradient(45deg, var(--primary-color), #34495e); color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1 class="mb-0"><i class="bi bi-cpu"></i> Remote Control Dashboard</h1>
+                    <p class="mb-0 text-light opacity-75">Monitor and control remote systems in real-time</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <div class="d-inline-block p-3 bg-dark bg-opacity-25 rounded-pill">
+                        <span id="connectionStatus" class="text-white">
+                            <span class="status-indicator status-connecting"></span>
+                            Connecting...
+                        </span>
+                        <div class="text-light opacity-75 small mt-1" id="connectionInfo">
+                            Agent: <span id="agentName">Not connected</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Left Column - Main Content -->
+            <div class="col-lg-8">
+                <!-- Screen Display -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-display me-2"></i>Remote Screen</h5>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-primary" onclick="requestScreenshot()">
+                                <i class="bi bi-camera me-1"></i>Capture Screen
+                            </button>
+                            <button class="btn btn-sm btn-outline-success" onclick="downloadScreenshot()" disabled id="btnDownloadScreen">
+                                <i class="bi bi-download me-1"></i>Download
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="clearScreen()">
+                                <i class="bi bi-x-circle me-1"></i>Clear
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="screen-container">
+                            <div id="screenPlaceholder" class="screen-placeholder">
+                                <i class="bi bi-display"></i>
+                                <h5 class="mt-3">No Screen Available</h5>
+                                <p class="text-muted">Click "Capture Screen" to view remote desktop</p>
+                            </div>
+                            <img id="screenImg" style="display:none;" alt="Remote Screen"
+                                 onload="document.getElementById('screenPlaceholder').style.display='none';
+                                         document.getElementById('screenImg').style.display='block';
+                                         document.getElementById('btnDownloadScreen').disabled = false;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Webcam Display -->
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-webcam me-2"></i>Webcam Stream</h5>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-success" onclick="startWebcam()" id="btnStartWebcam">
+                                <i class="bi bi-camera-video me-1"></i>Start Webcam
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="stopWebcam()" id="btnStopWebcam" disabled>
+                                <i class="bi bi-stop-circle me-1"></i>Stop Webcam
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="webcam-container">
+                            <div id="webcamPlaceholder" class="screen-placeholder">
+                                <i class="bi bi-webcam"></i>
+                                <h5 class="mt-3">Webcam Inactive</h5>
+                                <p class="text-muted">Click "Start Webcam" to begin streaming</p>
+                            </div>
+                            <img id="webcamView" class="webcam-view" alt="Webcam Stream">
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <div class="d-flex align-items-center">
+                                    <button class="btn btn-sm btn-outline-warning me-2" onclick="startRecording()" id="btnStartRecord">
+                                        <i class="bi bi-record-circle me-1"></i>Start Recording
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-success me-2" onclick="stopRecording()" id="btnStopRecord" disabled>
+                                        <i class="bi bi-stop-circle me-1"></i>Stop Recording
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-primary" onclick="saveRecording()" id="btnSaveRecord" disabled>
+                                        <i class="bi bi-download me-1"></i>Save Video
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <div id="recordingStatus" class="small">
+                                    <span id="recordingIndicator" class="recording-indicator" style="display:none;"></span>
+                                    <span id="recordingText">Not recording</span>
+                                    <span id="recordingTime" class="ms-2"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Process Manager -->
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-list-task me-2"></i>Process Manager</h5>
+                        <div>
+                            <button class="btn btn-sm btn-info" onclick="refreshProcesses()">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                            <table class="table table-hover process-table">
+                                <thead class="table-dark sticky-top">
+                                    <tr>
+                                        <th width="80">PID</th>
+                                        <th>Process Name</th>
+                                        <th width="100">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="processTableBody">
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-4">
+                                            <i class="bi bi-hourglass-split me-2"></i>
+                                            No process data available. Click Refresh to load.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Controls -->
+            <div class="col-lg-4">
+                <!-- System Controls -->
+                <div class="control-panel">
+                    <h6><i class="bi bi-gear me-2"></i>System Controls</h6>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <button class="btn btn-danger w-100 btn-action" onclick="confirmShutdown()">
+                                <i class="bi bi-power me-1"></i>Shutdown
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-warning w-100 btn-action" onclick="confirmRestart()">
+                                <i class="bi bi-arrow-repeat me-1"></i>Restart
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Remote Application</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control form-control-sm" id="appPath"
+                                   placeholder="C:\path\to\app.exe">
+                            <button class="btn btn-success btn-sm" onclick="startApplication()">
+                                <i class="bi bi-play"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Keylogger -->
+                <div class="control-panel">
+                    <h6><i class="bi bi-keyboard me-2"></i>Key Logger</h6>
+                    <div class="d-flex gap-2 mb-3">
+                        <button class="btn btn-success btn-sm" onclick="startKeylogger()">
+                            <i class="bi bi-play-circle me-1"></i>Start
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="stopKeylogger()">
+                            <i class="bi bi-stop-circle me-1"></i>Stop
+                        </button>
+                        <button class="btn btn-info btn-sm" onclick="downloadKeylog()">
+                            <i class="bi bi-download me-1"></i>Save
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="clearKeylog()">
+                            <i class="bi bi-trash me-1"></i>Clear
+                        </button>
+                    </div>
+
+                    <textarea id="keylogConsole" class="keylogger-console" readonly
+                              placeholder="Keylogger output will appear here..."></textarea>
+
+                    <div class="mt-2 d-flex justify-content-between small">
+                        <span id="keylogCount">Characters: 0</span>
+                        <span id="keylogStatus" class="text-muted">Stopped</span>
+                    </div>
+                </div>
+
+                <!-- System Logs -->
+                <div class="control-panel">
+                    <h6><i class="bi bi-journal-text me-2"></i>System Logs</h6>
+                    <div class="log-box" id="systemLogs">
+                        <div class="log-entry">
+                            <span class="log-time">[00:00:00]</span>
+                            <span class="log-info">System initialized</span>
+                        </div>
+                    </div>
+                    <div class="mt-2 d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="clearLogs()">
+                            <i class="bi bi-trash me-1"></i>Clear Logs
+                        </button>
+                        <button class="btn btn-sm btn-outline-primary" onclick="exportLogs()">
+                            <i class="bi bi-download me-1"></i>Export
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div class="control-panel">
+                    <h6><i class="bi bi-graph-up me-2"></i>Statistics</h6>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="stat-card">
+                                <div class="stat-value" id="statProcesses">0</div>
+                                <div class="stat-label">Processes</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-card">
+                                <div class="stat-value" id="statKeys">0</div>
+                                <div class="stat-label">Keys Logged</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-card">
+                                <div class="stat-value" id="statScreenshots">0</div>
+                                <div class="stat-label">Screenshots</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-card">
+                                <div class="stat-value" id="statUptime">00:00</div>
+                                <div class="stat-label">Uptime</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canvas for Video Recording -->
+    <canvas id="recordingCanvas" style="display: none;"></canvas>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/6.0.1/signalr.min.js"></script>
+    <script>
+        // ================= CONFIGURATION =================
+        const HUB_URL = window.location.origin + '/controlHub';
+        let connection = null;
+        let connectionStartTime = null;
+
+        // Statistics
+        let stats = {
+        keysLogged: 0,
+        screenshotsTaken: 0,
+        processesListed: 0,
+        commandsSent: 0,
+        webcamFrames: 0
+        };
+
+        // Webcam and Recording
+        let webcamActive = false;
+        let recordingActive = false;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recordingStartTime = null;
+        let recordingInterval = null;
+        let webcamFrames = [];
+        let currentFrameIndex = 0;
+        let frameRate = 10; // FPS for recording
+        let recordingCanvas = null;
+        let recordingCtx = null;
+
+        // ================= SIGNALR CONNECTION =================
+        async function initializeConnection() {
+        try {
+        connection = new signalR.HubConnectionBuilder()
+        .withUrl(HUB_URL)
+        .withAutomaticReconnect()
+        .build();
+
+        // Event Handlers
+        connection.onreconnecting(() => {
+        updateConnectionStatus('reconnecting', 'Reconnecting...');
+        logMessage('Connection lost. Attempting to reconnect...', 'warning');
+        });
+
+        connection.onreconnected(() => {
+        updateConnectionStatus('connected', 'Connected');
+        logMessage('Reconnected successfully!', 'success');
+        });
+
+        connection.onclose(() => {
+        updateConnectionStatus('disconnected', 'Disconnected');
+        logMessage('Connection closed. Retrying...', 'error');
+        setTimeout(initializeConnection, 5000);
+        });
+
+        // Message Handlers
+        connection.on("ReceiveScreenshot", (base64) => {
+        displayScreenImage(base64);
+        stats.screenshotsTaken++;
+        updateStats();
+        logMessage('Screenshot received', 'success');
+        });
+
+        connection.on("ReceiveWebcam", (base64) => {
+        if (webcamActive) {
+        displayWebcamImage(base64);
+        stats.webcamFrames++;
+
+        // Store frame for recording
+        if (recordingActive) {
+        webcamFrames.push({
+        base64: base64,
+        timestamp: Date.now()
+        });
+        // Keep only last 600 frames (60 seconds at 10fps)
+        if (webcamFrames.length > 600) {
+        webcamFrames.shift();
+        }
+        }
+        }
+        });
+
+        connection.on("ReceiveKey", (key) => {
+        const console = document.getElementById('keylogConsole');
+        console.value += key;
+        console.scrollTop = console.scrollHeight;
+        stats.keysLogged += key.length;
+        updateStats();
+        document.getElementById('keylogStatus').textContent = 'Active';
+        document.getElementById('keylogStatus').className = 'text-success';
+        });
+
+        connection.on("ReceiveProcesses", (processes) => {
+        updateProcessTable(processes);
+        stats.processesListed = processes.length;
+        updateStats();
+        logMessage(`Loaded ${processes.length} processes`, 'success');
+        });
+
+        connection.on("ReceiveLog", (message) => {
+        logMessage(message, 'info');
+        });
+
+        // Start connection
+        await connection.start();
+        updateConnectionStatus('connected', 'Connected');
+        connectionStartTime = Date.now();
+        startUptimeTimer();
+
+        logMessage('Connected to server successfully!', 'success');
+
+        // Initialize recording canvas
+        recordingCanvas = document.getElementById('recordingCanvas');
+        recordingCtx = recordingCanvas.getContext('2d');
+
+        } catch (error) {
+        console.error('Connection failed:', error);
+        updateConnectionStatus('disconnected', 'Connection Failed');
+        logMessage(`Connection error: ${error.message}`, 'error');
+        setTimeout(initializeConnection, 5000);
+        }
+        }
+
+        // ================= UI FUNCTIONS =================
+        function updateConnectionStatus(status, message) {
+        const indicator = document.querySelector('.status-indicator');
+        const statusText = document.getElementById('connectionStatus');
+
+        indicator.className = 'status-indicator';
+        switch(status) {
+        case 'connected':
+        indicator.classList.add('status-connected');
+        statusText.innerHTML = `<span class="status-indicator status-connected"></span>Connected`;
+        break;
+        case 'connecting':
+        case 'reconnecting':
+        indicator.classList.add('status-connecting');
+        statusText.innerHTML = `<span class="status-indicator status-connecting"></span>${message}`;
+        break;
+        case 'disconnected':
+        indicator.classList.add('status-disconnected');
+        statusText.innerHTML = `<span class="status-indicator status-disconnected"></span>${message}`;
+        break;
+        }
+        }
+
+        function logMessage(message, type = 'info') {
+        const logBox = document.getElementById('systemLogs');
+        const time = new Date().toLocaleTimeString();
+        const typeClass = `log-${type}`;
+
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `
+        <span class="log-time">[${time}]</span>
+        <span class="${typeClass}">${message}</span>
+        `;
+
+        logBox.appendChild(entry);
+        logBox.scrollTop = logBox.scrollHeight;
+
+        // Keep only last 100 entries
+        if (logBox.children.length > 100) {
+        logBox.removeChild(logBox.firstChild);
+        }
+        }
+
+        function updateStats() {
+        document.getElementById('statKeys').textContent = stats.keysLogged;
+        document.getElementById('statScreenshots').textContent = stats.screenshotsTaken;
+        document.getElementById('statProcesses').textContent = stats.processesListed;
+        }
+
+        function startUptimeTimer() {
+        setInterval(() => {
+        if (connectionStartTime) {
+        const uptime = Date.now() - connectionStartTime;
+        const minutes = Math.floor(uptime / 60000);
+        const seconds = Math.floor((uptime % 60000) / 1000);
+        document.getElementById('statUptime').textContent =
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        }, 1000);
+        }
+
+        // ================= COMMAND FUNCTIONS =================
+        async function sendCommand(command, data = null) {
+        if (!connection || connection.state !== signalR.HubConnectionState.Connected) {
+        alert('Not connected to server');
+        return;
+        }
+
+        try {
+        stats.commandsSent++;
+        if (data === null) {
+        await connection.invoke("SendCommandToAgent", command);
+        } else if (typeof data === 'string') {
+        await connection.invoke("SendCommandToAgentWithString", command, data);
+        } else if (typeof data === 'number') {
+        await connection.invoke("SendCommandToAgentWithInt", command, data);
+        }
+
+        logMessage(`Command sent: ${command}`, 'success');
+        } catch (error) {
+        console.error('Command error:', error);
+        logMessage(`Command failed: ${error.message}`, 'error');
+        }
+        }
+
+        function requestScreenshot() {
+        sendCommand('RequestScreenshot');
+        logMessage('Requesting screenshot...', 'info');
+        }
+
+        function refreshProcesses() {
+        sendCommand('GetProcesses');
+        }
+
+        function startApplication() {
+        const appPath = document.getElementById('appPath').value.trim();
+        if (!appPath) {
+        alert('Please enter application path');
+        return;
+        }
+        sendCommand('StartApplication', appPath);
+        document.getElementById('appPath').value = '';
+        }
+
+        function confirmShutdown() {
+        if (confirm('Are you sure you want to shutdown the remote computer?')) {
+        sendCommand('Shutdown');
+        }
+        }
+
+        function confirmRestart() {
+        if (confirm('Are you sure you want to restart the remote computer?')) {
+        sendCommand('Restart');
+        }
+        }
+
+        // ================= SCREEN FUNCTIONS =================
+        function displayScreenImage(base64) {
+        const img = document.getElementById('screenImg');
+        const placeholder = document.getElementById('screenPlaceholder');
+
+        img.src = 'data:image/jpeg;base64,' + base64;
+        img.style.display = 'block';
+        placeholder.style.display = 'none';
+        document.getElementById('btnDownloadScreen').disabled = false;
+        }
+
+        function downloadScreenshot() {
+        const img = document.getElementById('screenImg');
+        if (!img.src || !img.src.startsWith('data:')) {
+        alert('No image to download');
+        return;
+        }
+
+        const link = document.createElement('a');
+        link.href = img.src;
+        link.download = `screenshot_${Date.now()}.jpg`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        logMessage('Screenshot downloaded', 'success');
+        }
+
+        function clearScreen() {
+        const img = document.getElementById('screenImg');
+        const placeholder = document.getElementById('screenPlaceholder');
+
+        img.style.display = 'none';
+        placeholder.style.display = 'block';
+        document.getElementById('btnDownloadScreen').disabled = true;
+        }
+
+        // ================= WEBCAM FUNCTIONS =================
+        function startWebcam() {
+        if (webcamActive) return;
+
+        webcamActive = true;
+        webcamFrames = [];
+
+        document.getElementById('btnStartWebcam').disabled = true;
+        document.getElementById('btnStopWebcam').disabled = false;
+
+        sendCommand('StartWebcam');
+        logMessage('Starting webcam...', 'info');
+        }
+
+        function stopWebcam() {
+        if (!webcamActive) return;
+
+        webcamActive = false;
+
+        // Stop recording if active
+        if (recordingActive) {
+        stopRecording();
+        }
+
+        document.getElementById('btnStartWebcam').disabled = false;
+        document.getElementById('btnStopWebcam').disabled = true;
+
+        // Hide webcam view
+        document.getElementById('webcamView').style.display = 'none';
+        document.getElementById('webcamPlaceholder').style.display = 'block';
+
+        sendCommand('StopWebcam');
+        logMessage('Webcam stopped', 'info');
+        }
+
+        function displayWebcamImage(base64) {
+        const webcamView = document.getElementById('webcamView');
+        const webcamPlaceholder = document.getElementById('webcamPlaceholder');
+
+        webcamView.src = 'data:image/jpeg;base64,' + base64;
+        webcamView.style.display = 'block';
+        webcamPlaceholder.style.display = 'none';
+        }
+
+        // ================= RECORDING FUNCTIONS =================
+        function startRecording() {
+        if (!webcamActive) {
+        alert('Please start webcam first');
+        return;
+        }
+
+        if (recordingActive) return;
+
+        recordingActive = true;
+        recordingStartTime = Date.now();
+        webcamFrames = []; // Clear previous frames
+
+        // Update UI
+        document.getElementById('btnStartRecord').disabled = true;
+        document.getElementById('btnStopRecord').disabled = false;
+        document.getElementById('btnSaveRecord').disabled = true;
+        document.getElementById('recordingIndicator').style.display = 'inline-block';
+        document.getElementById('recordingText').textContent = 'Recording';
+        document.getElementById('recordingText').className = 'text-danger';
+
+        // Start recording timer
+        recordingInterval = setInterval(updateRecordingTime, 1000);
+        updateRecordingTime();
+
+        logMessage('Recording started', 'success');
+        }
+
+        function stopRecording() {
+        if (!recordingActive) return;
+
+        recordingActive = false;
+
+        // Update UI
+        document.getElementById('btnStartRecord').disabled = false;
+        document.getElementById('btnStopRecord').disabled = true;
+        document.getElementById('btnSaveRecord').disabled = false;
+        document.getElementById('recordingIndicator').style.display = 'none';
+        document.getElementById('recordingText').textContent = 'Recording stopped';
+        document.getElementById('recordingText').className = 'text-muted';
+        document.getElementById('recordingTime').textContent = '';
+
+        // Clear interval
+        if (recordingInterval) {
+        clearInterval(recordingInterval);
+        recordingInterval = null;
+        }
+
+        logMessage('Recording stopped', 'info');
+        }
+
+        function updateRecordingTime() {
+        if (!recordingStartTime) return;
+
+        const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+        const minutes = Math.floor(elapsed / 60);
+        const seconds = elapsed % 60;
+
+        document.getElementById('recordingTime').textContent =
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function saveRecording() {
+        if (webcamFrames.length === 0) {
+        alert('No frames recorded');
+        return;
+        }
+
+        try {
+        // Create video from frames
+        createVideoFromFrames();
+        } catch (error) {
+        console.error('Error creating video:', error);
+        alert('Error creating video: ' + error.message);
+        }
+        }
+
+        function createVideoFromFrames() {
+        // Set canvas size from first frame
+        const img = new Image();
+        img.onload = () => {
+        recordingCanvas.width = img.width;
+        recordingCanvas.height = img.height;
+
+        // Create video stream from canvas
+        const stream = recordingCanvas.captureStream(frameRate);
+        const mediaRecorder = new MediaRecorder(stream, {
+        mimeType: 'video/webm;codecs=vp9'
+        });
+
+        recordedChunks = [];
+
+        mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+        recordedChunks.push(event.data);
+        }
+        };
+
+        mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+
+        // Download the video
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `recording_${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        logMessage(`Recording saved (${webcamFrames.length} frames)`, 'success');
+        };
+
+        // Start recording
+        mediaRecorder.start();
+
+        // Draw frames to canvas
+        let frameIndex = 0;
+
+        function drawNextFrame() {
+        if (frameIndex >= webcamFrames.length) {
+        mediaRecorder.stop();
+        return;
+        }
+
+        const frame = webcamFrames[frameIndex];
+        const frameImg = new Image();
+        frameImg.onload = () => {
+        recordingCtx.drawImage(frameImg, 0, 0, recordingCanvas.width, recordingCanvas.height);
+        frameIndex++;
+        setTimeout(drawNextFrame, 1000 / frameRate);
+        };
+        frameImg.src = 'data:image/jpeg;base64,' + frame.base64;
+        }
+
+        drawNextFrame();
+
+        };
+
+        // Load first frame to get dimensions
+        if (webcamFrames.length > 0) {
+        img.src = 'data:image/jpeg;base64,' + webcamFrames[0].base64;
+        }
+        }
+
+        function previewRecording() {
+        if (webcamFrames.length === 0) {
+        alert('No recording to preview');
+        return;
+        }
+
+        const preview = document.getElementById('videoPreview');
+        const previewVideo = document.getElementById('previewVideo');
+
+        // Create video blob
+        createVideoBlob().then(blob => {
+        const url = URL.createObjectURL(blob);
+        previewVideo.src = url;
+        preview.style.display = 'block';
+        });
+        }
+
+        function closePreview() {
+        const preview = document.getElementById('videoPreview');
+        const previewVideo = document.getElementById('previewVideo');
+
+        preview.style.display = 'none';
+        if (previewVideo.src) {
+        URL.revokeObjectURL(previewVideo.src);
+        previewVideo.src = '';
+        }
+        }
+
+        async function createVideoBlob() {
+        // Simplified version - in production, use proper video encoding
+        return new Blob([], { type: 'video/webm' });
+        }
+
+        // ================= KEYLOGGER FUNCTIONS =================
+        function startKeylogger() {
+        sendCommand('StartKeylogger');
+        document.getElementById('keylogStatus').textContent = 'Active';
+        document.getElementById('keylogStatus').className = 'text-success';
+        logMessage('Keylogger started', 'info');
+        }
+
+        function stopKeylogger() {
+        sendCommand('StopKeylogger');
+        document.getElementById('keylogStatus').textContent = 'Stopped';
+        document.getElementById('keylogStatus').className = 'text-muted';
+        logMessage('Keylogger stopped', 'info');
+        }
+
+        function downloadKeylog() {
+        const content = document.getElementById('keylogConsole').value;
+        if (!content) {
+        alert('No keylog data to download');
+        return;
+        }
+
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `keylog_${Date.now()}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        logMessage('Keylog downloaded', 'success');
+        }
+
+        function clearKeylog() {
+        document.getElementById('keylogConsole').value = '';
+        stats.keysLogged = 0;
+        updateStats();
+        document.getElementById('keylogStatus').textContent = 'Cleared';
+        document.getElementById('keylogStatus').className = 'text-muted';
+        }
+
+        // ================= PROCESS TABLE =================
+        function updateProcessTable(processes) {
+        const tbody = document.getElementById('processTableBody');
+        tbody.innerHTML = '';
+
+        if (processes.length === 0) {
+        tbody.innerHTML = `
+        <tr>
+        <td colspan="3" class="text-center text-muted py-4">
+        No processes found
+        </td>
+        </tr>
+        `;
+        return;
+        }
+
+        processes.forEach(process => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+        <td><span class="badge bg-secondary">${process.id}</span></td>
+        <td class="text-truncate" style="max-width: 200px;" title="${process.name}">
+        ${process.name}
+        </td>
+        <td>
+        <button class="btn btn-sm btn-outline-danger" onclick="killProcess(${process.id})">
+        <i class="bi bi-x-circle"></i> Kill
+        </button>
+        </td>
+        `;
+        tbody.appendChild(row);
+        });
+        }
+
+        function killProcess(pid) {
+        if (confirm(`Are you sure you want to kill process ${pid}?`)) {
+        sendCommand('KillProcess', pid);
+        }
+        }
+
+        // ================= UTILITY FUNCTIONS =================
+        function clearLogs() {
+        document.getElementById('systemLogs').innerHTML = '';
+        logMessage('Logs cleared', 'info');
+        }
+
+        function exportLogs() {
+        const logs = document.getElementById('systemLogs').innerText;
+        const blob = new Blob([logs], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `logs_${Date.now()}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        logMessage('Logs exported', 'success');
+        }
+
+        // Update keylog count
+        setInterval(() => {
+        const console = document.getElementById('keylogConsole');
+        document.getElementById('keylogCount').textContent =
+        `Characters: ${console.value.length}`;
+        }, 1000);
+
+        // ================= INITIALIZATION =================
+        document.addEventListener('DOMContentLoaded', function() {
+        // Initialize connection
+        initializeConnection();
+
+        // Set up keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+        // Ctrl+S: Screenshot
+        if (e.ctrlKey && e.key === 's') {
+        requestScreenshot();
+        e.preventDefault();
+        }
+        // Ctrl+P: Refresh processes
+        if (e.ctrlKey && e.key === 'p') {
+        refreshProcesses();
+        e.preventDefault();
+        }
+        // Ctrl+W: Start/Stop webcam
+        if (e.ctrlKey && e.key === 'w') {
+        if (webcamActive) {
+        stopWebcam();
+        } else {
+        startWebcam();
+        }
+        e.preventDefault();
+        }
+        // Ctrl+R: Start/Stop recording
+        if (e.ctrlKey && e.key === 'r') {
+        if (recordingActive) {
+        stopRecording();
+        } else {
+        startRecording();
+        }
+        e.preventDefault();
+        }
+        });
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+        if (webcamActive) {
+        sendCommand('StopWebcam');
+        }
+        if (recordingActive) {
+        stopRecording();
+        }
+        });
+    </script>
+</body>
+</html>
