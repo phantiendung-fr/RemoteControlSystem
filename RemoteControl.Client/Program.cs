@@ -100,18 +100,28 @@ namespace RemoteControl.Agent
             {
                 try
                 {
+                    Console.WriteLine("Processing GetProcesses command...");
+
                     var processes = Process.GetProcesses()
                         .Where(p => !string.IsNullOrEmpty(p.ProcessName))
-                        .Select(p => new { id = p.Id, name = p.ProcessName })
+                        .Select(p => new
+                        {
+                            id = p.Id,
+                            name = p.ProcessName
+                        })
                         .OrderBy(p => p.name)
                         .ToList();
 
+                    Console.WriteLine($"Found {processes.Count} processes");
+
+                    // Gửi dữ liệu về server
                     await connection.InvokeAsync("ReceiveProcesses", processes);
-                    await SendLog($"Đã gửi danh sách {processes.Count} process");
+                    await SendLog($"Sent {processes.Count} processes to server");
                 }
                 catch (Exception ex)
                 {
-                    await SendLog($"Lỗi lấy process: {ex.Message}");
+                    Console.WriteLine($"Error getting processes: {ex.Message}");
+                    await SendLog($"Error getting processes: {ex.Message}");
                 }
             });
 
@@ -122,11 +132,11 @@ namespace RemoteControl.Agent
                     var process = Process.GetProcessById(pid);
                     string name = process.ProcessName;
                     process.Kill();
-                    await SendLog($"Đã dừng process: {name} (PID: {pid})");
+                    await SendLog($"Killed process: {name} (PID: {pid})");
                 }
                 catch (Exception ex)
                 {
-                    await SendLog($"Lỗi dừng process {pid}: {ex.Message}");
+                    await SendLog($"Error killing process {pid}: {ex.Message}");
                 }
             });
 

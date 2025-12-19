@@ -590,76 +590,90 @@
         let recordingCtx = null;
 
         // ================= SIGNALR CONNECTION =================
-        async function initializeConnection() {
-        try {
+async function initializeConnection() {
+    try {
         connection = new signalR.HubConnectionBuilder()
-        .withUrl(HUB_URL)
-        .withAutomaticReconnect()
-        .build();
+            .withUrl(HUB_URL)
+            .withAutomaticReconnect()
+            .build();
 
         // Event Handlers
         connection.onreconnecting(() => {
-        updateConnectionStatus('reconnecting', 'Reconnecting...');
-        logMessage('Connection lost. Attempting to reconnect...', 'warning');
+            updateConnectionStatus("reconnecting", "Reconnecting...");
+            logMessage(
+                "Connection lost. Attempting to reconnect...",
+                "warning",
+            );
         });
 
         connection.onreconnected(() => {
-        updateConnectionStatus('connected', 'Connected');
-        logMessage('Reconnected successfully!', 'success');
+            updateConnectionStatus("connected", "Connected");
+            logMessage("Reconnected successfully!", "success");
         });
 
         connection.onclose(() => {
-        updateConnectionStatus('disconnected', 'Disconnected');
-        logMessage('Connection closed. Retrying...', 'error');
-        setTimeout(initializeConnection, 5000);
+            updateConnectionStatus("disconnected", "Disconnected");
+            logMessage("Connection closed. Retrying...", "error");
+            setTimeout(initializeConnection, 5000);
         });
 
         // Message Handlers
         connection.on("ReceiveScreenshot", (base64) => {
-        displayScreenImage(base64);
-        stats.screenshotsTaken++;
-        updateStats();
-        logMessage('Screenshot received', 'success');
+            displayScreenImage(base64);
+            stats.screenshotsTaken++;
+            updateStats();
+            logMessage('Screenshot received', 'success');
         });
 
         connection.on("ReceiveWebcam", (base64) => {
-        if (webcamActive) {
-        displayWebcamImage(base64);
-        stats.webcamFrames++;
+            if (webcamActive) {
+                displayWebcamImage(base64);
+                stats.webcamFrames++;
 
-        // Store frame for recording
-        if (recordingActive) {
-        webcamFrames.push({
-        base64: base64,
-        timestamp: Date.now()
-        });
-        // Keep only last 600 frames (60 seconds at 10fps)
-        if (webcamFrames.length > 600) {
-        webcamFrames.shift();
-        }
-        }
-        }
+                // Store frame for recording
+                if (recordingActive) {
+                    webcamFrames.push({
+                        base64: base64,
+                        timestamp: Date.now(),
+                    });
+                    // Keep only last 600 frames (60 seconds at 10fps)
+                    if (webcamFrames.length > 600) {
+                        webcamFrames.shift();
+                    }
+                }
+            }
         });
 
         connection.on("ReceiveKey", (key) => {
-        const console = document.getElementById('keylogConsole');
-        console.value += key;
-        console.scrollTop = console.scrollHeight;
-        stats.keysLogged += key.length;
-        updateStats();
-        document.getElementById('keylogStatus').textContent = 'Active';
-        document.getElementById('keylogStatus').className = 'text-success';
+            const console = document.getElementById("keylogConsole");
+            console.value += key;
+            console.scrollTop = console.scrollHeight;
+            stats.keysLogged += key.length;
+            updateStats();
+            document.getElementById("keylogStatus").textContent = "Active";
+            document.getElementById("keylogStatus").className = "text-success";
         });
 
         connection.on("ReceiveProcesses", (processes) => {
-        updateProcessTable(processes);
-        stats.processesListed = processes.length;
-        updateStats();
-        logMessage(`Loaded ${processes.length} processes`, 'success');
+            console.log("Received processes:", processes);
+            if (processes && Array.isArray(processes)) {
+                updateProcessTable(processes);
+                stats.processesListed = processes.length;
+                updateStats();
+                logMessage(`Loaded ${processes.length} processes`, 'success');
+            } else {
+                console.error("Invalid processes data received:", processes);
+                logMessage('Invalid processes data received', 'error');
+            }
+        });
+
+        connection.on("ReceiveSystemInfo", (info) => {
+            console.log("System Info:", info);
+            // Có thể hiển thị system info ở đây nếu cần
         });
 
         connection.on("ReceiveLog", (message) => {
-        logMessage(message, 'info');
+            logMessage(message, "info");
         });
 
         // Start connection
@@ -671,16 +685,16 @@
         logMessage('Connected to server successfully!', 'success');
 
         // Initialize recording canvas
-        recordingCanvas = document.getElementById('recordingCanvas');
-        recordingCtx = recordingCanvas.getContext('2d');
-
-        } catch (error) {
+        recordingCanvas = document.getElementById("recordingCanvas");
+        recordingCtx = recordingCanvas.getContext("2d");
+    } catch (error) {
         console.error('Connection failed:', error);
         updateConnectionStatus('disconnected', 'Connection Failed');
         logMessage(`Connection error: ${error.message}`, 'error');
         setTimeout(initializeConnection, 5000);
-        }
-        }
+    }
+}
+
 
         // ================= UI FUNCTIONS =================
         function updateConnectionStatus(status, message) {
@@ -745,59 +759,99 @@
         }
 
         // ================= COMMAND FUNCTIONS =================
-        async function sendCommand(command, data = null) {
-        if (!connection || connection.state !== signalR.HubConnectionState.Connected) {
+async function sendCommand(command, data = null) {
+    if (!connection || connection.state !== signalR.HubConnectionState.Connected) {
         alert('Not connected to server');
         return;
-        }
+    }
 
-        try {
+    try {
         stats.commandsSent++;
-        if (data === null) {
-        await connection.invoke("SendCommandToAgent", command);
-        } else if (typeof data === 'string') {
-        await connection.invoke("SendCommandToAgentWithString", command, data);
-        } else if (typeof data === 'number') {
-        await connection.invoke("SendCommandToAgentWithInt", command, data);
+        
+        console.log(`Sending command: ${command}`, data);
+        
+        switch(command) {
+            case 'StartWebcam':
+            case 'StopWebcam':
+            case 'StartKeylogger':
+            case 'StopKeylogger':
+            case 'GetProcesses':
+            case 'RequestScreenshot':
+            case 'Shutdown':
+            case 'Restart':
+            case 'GetSystemInfo':
+            case 'ExitAgent':
+                await connection.invoke(command);
+                break;
+                
+            case 'KillProcess':
+                if (typeof data === 'number') {
+                    await connection.invoke("KillProcess", data);
+                } else {
+                    throw new Error("KillProcess requires a numeric PID");
+                }
+                break;
+                
+            case 'StartApplication':
+                if (typeof data === 'string') {
+                    await connection.invoke("StartApplication", data);
+                } else {
+                    throw new Error("StartApplication requires a string path");
+                }
+                break;
+                
+            case 'SetRegistry':
+                if (typeof data === 'object' && data.root && data.path && data.key && data.value) {
+                    await connection.invoke("SetRegistry", data.root, data.path, data.key, data.value);
+                } else {
+                    throw new Error("SetRegistry requires an object with root, path, key, value");
+                }
+                break;
+                
+            default:
+                if (data === null) {
+                    await connection.invoke("SendCommandToAgent", command);
+                } else if (typeof data === 'string') {
+                    await connection.invoke("SendCommandToAgentWithString", command, data);
+                } else if (typeof data === 'number') {
+                    await connection.invoke("SendCommandToAgentWithInt", command, data);
+                }
+                break;
         }
 
         logMessage(`Command sent: ${command}`, 'success');
-        } catch (error) {
+    } catch (error) {
         console.error('Command error:', error);
         logMessage(`Command failed: ${error.message}`, 'error');
-        }
-        }
+    }
+}
 
-        function requestScreenshot() {
-        sendCommand('RequestScreenshot');
-        logMessage('Requesting screenshot...', 'info');
-        }
+function requestScreenshot() {
+    sendCommand("RequestScreenshot");
+    logMessage("Requesting screenshot...", "info");
+}
 
-        function refreshProcesses() {
-        sendCommand('GetProcesses');
-        }
-
-        function startApplication() {
-        const appPath = document.getElementById('appPath').value.trim();
-        if (!appPath) {
-        alert('Please enter application path');
+function startApplication() {
+    const appPath = document.getElementById("appPath").value.trim();
+    if (!appPath) {
+        alert("Please enter application path");
         return;
-        }
-        sendCommand('StartApplication', appPath);
-        document.getElementById('appPath').value = '';
-        }
+    }
+    sendCommand("StartApplication", appPath);
+    document.getElementById("appPath").value = "";
+}
 
-        function confirmShutdown() {
-        if (confirm('Are you sure you want to shutdown the remote computer?')) {
-        sendCommand('Shutdown');
-        }
-        }
+function confirmShutdown() {
+    if (confirm("Are you sure you want to shutdown the remote computer?")) {
+        sendCommand("Shutdown");
+    }
+}
 
-        function confirmRestart() {
-        if (confirm('Are you sure you want to restart the remote computer?')) {
-        sendCommand('Restart');
-        }
-        }
+function confirmRestart() {
+    if (confirm("Are you sure you want to restart the remote computer?")) {
+        sendCommand("Restart");
+    }
+}
 
         // ================= SCREEN FUNCTIONS =================
         function displayScreenImage(base64) {
@@ -1102,43 +1156,57 @@
         }
 
         // ================= PROCESS TABLE =================
-        function updateProcessTable(processes) {
-        const tbody = document.getElementById('processTableBody');
-        tbody.innerHTML = '';
+function updateProcessTable(processes) {
+    const tbody = document.getElementById('processTableBody');
+    if (!tbody) {
+        console.error("processTableBody not found!");
+        return;
+    }
+    
+    tbody.innerHTML = '';
 
-        if (processes.length === 0) {
+    if (!processes || processes.length === 0) {
         tbody.innerHTML = `
         <tr>
-        <td colspan="3" class="text-center text-muted py-4">
-        No processes found
-        </td>
+            <td colspan="3" class="text-center text-muted py-4">
+                <i class="bi bi-hourglass-split me-2"></i>
+                No processes found
+            </td>
         </tr>
         `;
         return;
-        }
+    }
 
-        processes.forEach(process => {
+    processes.forEach(process => {
         const row = document.createElement('tr');
         row.innerHTML = `
         <td><span class="badge bg-secondary">${process.id}</span></td>
         <td class="text-truncate" style="max-width: 200px;" title="${process.name}">
-        ${process.name}
+            ${process.name}
         </td>
         <td>
-        <button class="btn btn-sm btn-outline-danger" onclick="killProcess(${process.id})">
-        <i class="bi bi-x-circle"></i> Kill
-        </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="killProcess(${process.id})">
+                <i class="bi bi-x-circle"></i> Kill
+            </button>
         </td>
         `;
         tbody.appendChild(row);
-        });
-        }
+    });
+    
+    console.log(`Updated table with ${processes.length} processes`);
+}
 
-        function killProcess(pid) {
-        if (confirm(`Are you sure you want to kill process ${pid}?`)) {
+function killProcess(pid) {
+    if (confirm(`Are you sure you want to kill process ${pid}?`)) {
         sendCommand('KillProcess', pid);
-        }
-        }
+    }
+}
+
+function refreshProcesses() {
+    console.log("Refreshing processes...");
+    sendCommand('GetProcesses');
+    logMessage('Refreshing processes...', 'info');
+}
 
         // ================= UTILITY FUNCTIONS =================
         function clearLogs() {

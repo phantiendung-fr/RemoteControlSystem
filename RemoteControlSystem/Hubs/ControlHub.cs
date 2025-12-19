@@ -17,7 +17,6 @@ namespace RemoteControl.Server.Hubs
         {
             var connectionId = Context.ConnectionId;
 
-            // Lấy thông tin từ query string (Agent gửi khi kết nối)
             var httpContext = Context.GetHttpContext();
             var machineName = httpContext?.Request.Query["machineName"].ToString()
                             ?? "Unknown-Machine";
@@ -55,7 +54,6 @@ namespace RemoteControl.Server.Hubs
 
         // ========== CÁC PHƯƠNG THỨC CHO AGENT GỌI ==========
 
-        // **SỬA LỖI: Chỉ nhận 1 tham số (string message)**
         public async Task ReceiveLog(string message)
         {
             var connectionId = Context.ConnectionId;
@@ -65,7 +63,6 @@ namespace RemoteControl.Server.Hubs
                 var formattedMessage = $"[{DateTime.Now:HH:mm:ss}] [{agentInfo.MachineName}] {message}";
                 Console.WriteLine(formattedMessage);
 
-                // Gửi log đến tất cả clients (bao gồm cả Dashboard)
                 await Clients.All.SendAsync("ReceiveLog", formattedMessage);
             }
         }
@@ -75,42 +72,126 @@ namespace RemoteControl.Server.Hubs
             var connectionId = Context.ConnectionId;
             Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Screenshot received from {connectionId}");
 
-            // Gửi ảnh đến tất cả clients (Dashboard)
             await Clients.All.SendAsync("ReceiveScreenshot", base64Image);
         }
 
         public async Task ReceiveWebcam(string base64Frame)
         {
-            var connectionId = Context.ConnectionId;
-
-            // Gửi frame webcam đến tất cả clients
             await Clients.All.SendAsync("ReceiveWebcam", base64Frame);
         }
 
         public async Task ReceiveKey(string key)
         {
-            // Gửi phím đến tất cả clients
             await Clients.All.SendAsync("ReceiveKey", key);
         }
 
+        // QUAN TRỌNG: Sửa lại để nhận object thay vì List<ProcessInfo>
         public async Task ReceiveProcesses(object processes)
         {
             var connectionId = Context.ConnectionId;
-            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Processes received from {connectionId}");
 
-            // Gửi danh sách processes đến caller (Dashboard đã yêu cầu)
-            await Clients.Caller.SendAsync("ReceiveProcesses", processes);
+            // Debug log
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] ReceiveProcesses called from {connectionId}");
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Processes type: {processes.GetType().Name}");
+
+            try
+            {
+                // Gửi dữ liệu về dashboard
+                await Clients.All.SendAsync("ReceiveProcesses", processes);
+                Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Sent processes to all clients");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Error sending processes: {ex.Message}");
+            }
         }
 
         public async Task ReceiveSystemInfo(object systemInfo)
         {
-            var connectionId = Context.ConnectionId;
-
-            // Gửi thông tin hệ thống đến caller
-            await Clients.Caller.SendAsync("ReceiveSystemInfo", systemInfo);
+            await Clients.All.SendAsync("ReceiveSystemInfo", systemInfo);
         }
 
         // ========== CÁC PHƯƠNG THỨC CHO DASHBOARD GỌI ==========
+
+        public async Task GetProcesses()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling GetProcesses");
+            await Clients.All.SendAsync("GetProcesses");
+        }
+
+        public async Task KillProcess(int pid)
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling KillProcess for PID: {pid}");
+            await Clients.All.SendAsync("KillProcess", pid);
+        }
+
+        public async Task StartWebcam()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling StartWebcam");
+            await Clients.All.SendAsync("StartWebcam");
+        }
+
+        public async Task StopWebcam()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling StopWebcam");
+            await Clients.All.SendAsync("StopWebcam");
+        }
+
+        public async Task StartKeylogger()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling StartKeylogger");
+            await Clients.All.SendAsync("StartKeylogger");
+        }
+
+        public async Task StopKeylogger()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling StopKeylogger");
+            await Clients.All.SendAsync("StopKeylogger");
+        }
+
+        public async Task RequestScreenshot()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling RequestScreenshot");
+            await Clients.All.SendAsync("RequestScreenshot");
+        }
+
+        public async Task Shutdown()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling Shutdown");
+            await Clients.All.SendAsync("Shutdown");
+        }
+
+        public async Task Restart()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling Restart");
+            await Clients.All.SendAsync("Restart");
+        }
+
+        public async Task StartApplication(string appPath)
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling StartApplication: {appPath}");
+            await Clients.All.SendAsync("StartApplication", appPath);
+        }
+
+        public async Task SetRegistry(string root, string path, string key, string value)
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling SetRegistry: {root}\\{path}\\{key} = {value}");
+            await Clients.All.SendAsync("SetRegistry", root, path, key, value);
+        }
+
+        public async Task GetSystemInfo()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling GetSystemInfo");
+            await Clients.All.SendAsync("GetSystemInfo");
+        }
+
+        public async Task ExitAgent()
+        {
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] Dashboard calling ExitAgent");
+            await Clients.All.SendAsync("ExitAgent");
+        }
+
+        // ========== CÁC PHƯƠNG THỨC TỔNG QUÁT ==========
 
         public async Task SendCommandToAgent(string command)
         {
@@ -130,7 +211,6 @@ namespace RemoteControl.Server.Hubs
             await Clients.All.SendAsync(command, data);
         }
 
-        // Gửi lệnh đến agent cụ thể
         public async Task SendToSpecificAgent(string connectionId, string command, object? data = null)
         {
             if (data == null)
